@@ -1,0 +1,680 @@
+{
+  "info": {
+    "name": "Mentor Virtuel API — Tests complets",
+    "description": "Collection de tests pour toutes les routes du backend Mentor Virtuel IA\nBénin — GNO 2024-2025\n\nPré-requis :\n- ChromaDB actif sur http://localhost:8000\n- Serveur Node.js actif sur http://localhost:3000\n- Variables d'environnement configurées dans .env",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "session_id",
+      "value": "",
+      "type": "string",
+      "description": "Rempli automatiquement après le premier appel /chat"
+    }
+  ],
+  "item": [
+    {
+      "name": "🟢 Santé",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/health",
+            "description": "Vérifie que le serveur est actif."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status = ok', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📚 Filières",
+      "item": [
+        {
+          "name": "GET /filieres — toutes",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/filieres",
+              "host": ["{{base_url}}"],
+              "path": ["api", "filieres"]
+            },
+            "description": "Retourne les 20 premières filières (pagination par défaut)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Contient data[]', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "  pm.expect(json.total).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /filieres — filtre série D",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/filieres?serie=D&limit=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "filieres"],
+              "query": [
+                { "key": "serie", "value": "D" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Filières recommandées pour un bachelier de série D."
+          }
+        },
+        {
+          "name": "GET /filieres — filtre UAC",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/filieres?universite=Abomey-Calavi&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["api", "filieres"],
+              "query": [
+                { "key": "universite", "value": "Abomey-Calavi" },
+                { "key": "limit", "value": "20" }
+              ]
+            },
+            "description": "Filières de l'UAC uniquement."
+          }
+        },
+        {
+          "name": "GET /filieres — recherche textuelle",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/filieres?q=informatique",
+              "host": ["{{base_url}}"],
+              "path": ["api", "filieres"],
+              "query": [
+                { "key": "q", "value": "informatique" }
+              ]
+            },
+            "description": "Recherche toutes les filières contenant 'informatique'."
+          }
+        },
+        {
+          "name": "GET /filieres — classement seulement",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/filieres?mode=Classement&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["api", "filieres"],
+              "query": [
+                { "key": "mode", "value": "Classement" },
+                { "key": "limit", "value": "20" }
+              ]
+            },
+            "description": "Filières accessibles par classement uniquement."
+          }
+        },
+        {
+          "name": "GET /filieres/:id — filière par ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/filieres/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "filieres", "1"]
+            },
+            "description": "Détails d'une filière par son ID (ici ID=1)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 ou 404', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /filieres/stats/resume",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/filieres/stats/resume",
+              "host": ["{{base_url}}"],
+              "path": ["api", "filieres", "stats", "resume"]
+            },
+            "description": "Statistiques globales : total filières, répartition par université et mode d'entrée."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Contient stats', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.total_filieres).to.be.above(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🧮 Orientation",
+      "item": [
+        {
+          "name": "POST /orientation/moyenne — Bac D Médecine",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/orientation/moyenne",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serie\": \"D\",\n  \"filiere\": \"Médecine Générale\",\n  \"notes\": {\n    \"SVT\": 14,\n    \"Maths\": 16,\n    \"PCT\": 13\n  }\n}"
+            },
+            "description": "Calcul rapide de la moyenne de classement.\nFormule GNO p.9 : M = (SVT×5 + Maths×4 + PCT×4) / 13\nRésultat attendu : M ≈ 14.46"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Moyenne calculée', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.moyenne).to.be.a('number');",
+                  "  pm.expect(json.data.moyenne).to.be.above(0);",
+                  "  pm.expect(json.data.formule).to.be.a('string');",
+                  "  console.log('Moyenne:', json.data.moyenne);",
+                  "  console.log('Formule:', json.data.formule);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /orientation/moyenne — Bac C Médecine",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/orientation/moyenne",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serie\": \"C\",\n  \"filiere\": \"Médecine Générale\",\n  \"notes\": {\n    \"SVT\": 12,\n    \"Maths\": 17,\n    \"PCT\": 15\n  }\n}"
+            },
+            "description": "Exemple Bac C — Médecine.\nFormule GNO p.9 : M = (SVT×2 + Maths×6 + PCT×5) / 13\nRésultat attendu : M ≈ 15.46"
+          }
+        },
+        {
+          "name": "POST /orientation/moyenne — Bac A1 Droit",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/orientation/moyenne",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serie\": \"A1\",\n  \"filiere\": \"Droit\",\n  \"notes\": {\n    \"Français\": 15,\n    \"Hist-Géo\": 13,\n    \"Philo\": 12\n  }\n}"
+            },
+            "description": "Calcul moyenne pour un bachelier A1 visant le Droit."
+          }
+        },
+        {
+          "name": "POST /orientation — Bac D complet ✅ avec consentement",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/orientation",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consentement_apdp\": true,\n  \"serie\": \"D\",\n  \"notes\": {\n    \"SVT\": 14,\n    \"Maths\": 16,\n    \"PCT\": 13\n  },\n  \"date_naissance\": \"2004-03-15\",\n  \"annee_bac\": 2024,\n  \"filieres_choisies\": [\n    \"Médecine Générale\",\n    \"Pharmacie\",\n    \"Analyse Informatique et Programmation\"\n  ],\n  \"is_handicape\": false,\n  \"is_beninois\": true\n}"
+            },
+            "description": "Orientation complète :\n✅ Calcul de moyenne\n✅ Vérification éligibilité bourse\n✅ Suggestions filières Supabase\n✅ Résumé personnalisé Mistral"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Structure complète', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.eligibilite).to.be.an('object');",
+                  "  pm.expect(json.data.moyennes).to.be.an('array');",
+                  "  pm.expect(json.data.filieres_compatibles).to.be.an('array');",
+                  "  pm.expect(json.data.resume_mentor).to.be.a('string');",
+                  "  console.log('Éligibilité:', json.data.eligibilite.message);",
+                  "  console.log('Résumé mentor (extrait):', json.data.resume_mentor.substring(0, 200));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /orientation — ❌ Sans consentement APDP (RG-14)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/orientation",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serie\": \"D\",\n  \"notes\": { \"SVT\": 14, \"Maths\": 16, \"PCT\": 13 },\n  \"date_naissance\": \"2004-03-15\",\n  \"annee_bac\": 2024,\n  \"filieres_choisies\": [\"Médecine Générale\"]\n}"
+            },
+            "description": "Doit retourner 403 — consentement_apdp manquant (RG-14)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 403 attendu (RG-14)', () => pm.response.to.have.status(403));",
+                  "pm.test('Code CONSENT_REQUIRED', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.code).to.eql('CONSENT_REQUIRED');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /orientation — ❌ Plus de 3 filières (RG-10)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/orientation",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consentement_apdp\": true,\n  \"serie\": \"D\",\n  \"notes\": { \"SVT\": 14, \"Maths\": 16, \"PCT\": 13 },\n  \"date_naissance\": \"2004-03-15\",\n  \"annee_bac\": 2024,\n  \"filieres_choisies\": [\n    \"Médecine Générale\",\n    \"Pharmacie\",\n    \"Informatique\",\n    \"Génie Civil\"\n  ]\n}"
+            },
+            "description": "Doit retourner 400 — RG-10 : maximum 3 filières."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 400 attendu (RG-10)', () => pm.response.to.have.status(400));",
+                  "pm.test('Erreur validation filieres_choisies', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /orientation — Non éligible bourse (trop âgé)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/orientation",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consentement_apdp\": true,\n  \"serie\": \"D\",\n  \"notes\": { \"SVT\": 14, \"Maths\": 16, \"PCT\": 13 },\n  \"date_naissance\": \"1995-06-10\",\n  \"annee_bac\": 2024,\n  \"filieres_choisies\": [\"Médecine Générale\"],\n  \"is_handicape\": false,\n  \"is_beninois\": true\n}"
+            },
+            "description": "Bachelier de 29 ans en 2024 — non éligible bourse ni secours (RG-06/07).\nDoit retourner type: FEP."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Type FEP attendu', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.eligibilite.type).to.eql('FEP');",
+                  "  console.log('Message éligibilité:', json.data.eligibilite.message);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /orientation — Handicap RG-08 (bonification +2 ans)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/orientation",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consentement_apdp\": true,\n  \"serie\": \"C\",\n  \"notes\": { \"SVT\": 12, \"Maths\": 15, \"PCT\": 14 },\n  \"date_naissance\": \"2001-09-20\",\n  \"annee_bac\": 2024,\n  \"filieres_choisies\": [\"Physique-Chimie\"],\n  \"is_handicape\": true,\n  \"is_beninois\": true\n}"
+            },
+            "description": "Bachelier de 23 ans — normalement hors limite bourse (21 ans).\nAvec bonification handicap RG-08 (+2 ans), la limite passe à 23 → éligible."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('RG-08 appliqué', () => {",
+                  "  const json = pm.response.json();",
+                  "  const elig = json.data.eligibilite;",
+                  "  console.log('RG appliquée:', elig.rg);",
+                  "  console.log('Message:', elig.message);",
+                  "  pm.expect(elig.rg).to.include('RG-08');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "💬 Chat RAG",
+      "item": [
+        {
+          "name": "POST /chat — Question générale",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/chat",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Quelles sont les filières disponibles à l'UAC pour un bachelier de série D ?\",\n  \"filtres\": { \"serie\": \"D\" },\n  \"n_results\": 5\n}"
+            },
+            "description": "Premier message — crée une nouvelle session automatiquement.\nLe session_id retourné est sauvegardé dans la variable de collection."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Réponse et session_id', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.reponse).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.session_id).to.be.a('string');",
+                  "  // Sauvegarder le session_id pour les requêtes suivantes",
+                  "  pm.collectionVariables.set('session_id', json.session_id);",
+                  "  console.log('Session ID:', json.session_id);",
+                  "  console.log('Sources utilisées:', JSON.stringify(json.sources));",
+                  "  console.log('Réponse (extrait):', json.reponse.substring(0, 300));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /chat — Suite de conversation (même session)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/chat",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Et pour la médecine, combien de bourses sont disponibles ?\",\n  \"session_id\": \"{{session_id}}\",\n  \"filtres\": {},\n  \"n_results\": 3\n}"
+            },
+            "description": "Utilise le session_id sauvegardé — teste la continuité du contexte.\nLe Mentor doit se souvenir qu'on parle d'un bachelier D."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Historique > 1 tour', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.historique_length).to.be.above(1);",
+                  "  console.log('Tours de conversation:', json.historique_length);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /chat — Question EFTP (RG-15)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/chat",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Je n'ai pas été admis à l'UAC, quelles autres formations techniques puis-je envisager ?\",\n  \"filtres\": {},\n  \"n_results\": 5\n}"
+            },
+            "description": "Teste la suggestion EFTP (RG-15) — le Mentor doit proposer des alternatives techniques."
+          }
+        },
+        {
+          "name": "POST /chat — Question UADC (formation payante)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/chat",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Qu'est-ce que l'UADC et est-ce qu'on peut avoir une bourse là-bas ?\",\n  \"filtres\": {},\n  \"n_results\": 3\n}"
+            },
+            "description": "Le Mentor doit signaler que l'UADC est entièrement payante — aucune bourse disponible."
+          }
+        },
+        {
+          "name": "GET /chat/:session_id/history — Historique",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/chat/{{session_id}}/history",
+              "host": ["{{base_url}}"],
+              "path": ["api", "chat", "{{session_id}}", "history"]
+            },
+            "description": "Récupère l'historique complet de la session en cours."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 ou 404', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Historique non vide', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.history).to.be.an('array');",
+                  "    console.log('Messages dans l historique:', json.history.length);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /chat/:session_id — Effacer session (droit à l'oubli)",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/chat/{{session_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "chat", "{{session_id}}"]
+            },
+            "description": "Efface les données de conversation — conformité APDP / droit à l'oubli."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Suppression confirmée', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "  console.log('Message:', json.message);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "❌ Erreurs & Edge Cases",
+      "item": [
+        {
+          "name": "GET /route-inexistante — 404",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/inexistant",
+            "description": "Doit retourner 404 avec la liste des endpoints disponibles."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Liste des endpoints', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.endpoints).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /orientation/moyenne — Note invalide (>20)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/orientation/moyenne",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serie\": \"D\",\n  \"filiere\": \"Médecine\",\n  \"notes\": {\n    \"SVT\": 25,\n    \"Maths\": 16,\n    \"PCT\": 13\n  }\n}"
+            },
+            "description": "Note SVT=25 invalide — doit retourner 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /orientation — Série inconnue",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/orientation",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consentement_apdp\": true,\n  \"serie\": \"Z\",\n  \"notes\": { \"SVT\": 14, \"Maths\": 16, \"PCT\": 13 },\n  \"date_naissance\": \"2004-03-15\",\n  \"annee_bac\": 2024,\n  \"filieres_choisies\": [\"Médecine\"]\n}"
+            },
+            "description": "Série 'Z' invalide — doit retourner 400 avec erreur de validation."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erreur sur le champ serie', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors).to.have.property('serie');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /chat — Message trop court",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/chat",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"a\"\n}"
+            },
+            "description": "Message d'1 caractère — en dessous du minimum (2). Doit retourner 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
